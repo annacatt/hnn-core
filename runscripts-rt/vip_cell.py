@@ -5,7 +5,8 @@ with fast Na, delayed-rectifier K, D (slowly inactivating K), M (slow K)
 and T-type Ca currents plus a leak.
 
 This module only defines the model and simulation helpers.
-Run vip_single_cell.py for simulation; the C++ comparison is in compare_cpp_neuron.py.
+Run vip_single_cell.py for simulation (constant drive, f-I curve, ZAP
+impedance); the C++ comparison is in compare_cpp_neuron.py.
 
 Mechanisms
 ----------
@@ -126,6 +127,47 @@ def run_current_clamp(cell, amp_nA, delay, dur, tstop, dt=DT,
     h.finitialize(v_init * mV)
     h.continuerun(tstop * ms)
     return t.as_numpy().copy(), v.as_numpy().copy()
+
+
+def zap_current(t, f0=0.5, f1=40., dur=20000., onset=0.):
+    """Unit-amplitude ZAP (chirp) waveform at times t (ms).
+
+    A sine whose frequency rises exponentially from f0 to f1 (Hz) over `dur`
+    ms, starting at `onset`, zero outside: f(t) = f0 * (f1/f0)**(t'/dur).
+    The defaults match the chirp in the Lee, Dalley et al. (2023) recordings
+    (0.5 -> 40 Hz in 20 s; see vip_chirp_traces.py).
+    """
+    ts = (np.asarray(t, float) - onset) / 1e3          # s from onset
+    T, k = dur / 1e3, f1 / f0
+    phase = 2 * np.pi * f0 * T / np.log(k) * (k ** (ts / T) - 1)
+    return np.where((ts >= 0) & (ts < T), np.sin(phase), 0.)
+
+
+def run_waveform_clamp(cell, t_stim, i_stim_nA, dt=DT, v_init=V_INIT,
+                       celsius=CELSIUS, record_dt=0.1):
+    """Inject an arbitrary current waveform into the soma.
+
+    t_stim, i_stim_nA : arrays (ms, nA); played into an IClamp with linear
+        interpolation. The run lasts until t_stim[-1].
+    record_dt : float
+        Sampling interval of the returned traces (ms).
+    Returns t, v, i (numpy arrays, i = injected current in nA at t).
+    """
+    soma = cell._nrn_sections['soma']
+    stim = h.IClamp(soma(0.5))
+    stim.delay, stim.dur = 0., 1e9
+    tvec, ivec = h.Vector(t_stim), h.Vector(i_stim_nA)
+    ivec.play(stim._ref_amp, tvec, 1)
+
+    t = h.Vector().record(h._ref_t, record_dt)
+    v = h.Vector().record(soma(0.5)._ref_v, record_dt)
+
+    h.dt = dt
+    h.celsius = celsius
+    h.finitialize(v_init * mV)
+    h.continuerun(t_stim[-1] * ms)
+    t, v = t.as_numpy().copy(), v.as_numpy().copy()
+    return t, v, np.interp(t, t_stim, i_stim_nA)
 
 
 def spike_times(t, v, thresh=0.):
