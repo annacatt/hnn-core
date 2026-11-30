@@ -42,7 +42,8 @@ l5_component_channels = [
 #with open('runscripts/data/sim_results_dt000625_withmembranepot_newelect_calc.pkl', 'rb') as f: #from -550 up
 import os
 
-pkl_path = 'runscripts/data/sim_results_dt000625_conn_dataframe_isec_v3_neymotin_noinhib.pkl' #from -550 up
+#pkl_path = 'runscripts/data/sim_results_dt000625_conn_dataframe_isec_v3_neymotin_noinhib.pkl' #from -550 up
+pkl_path = 'runscripts/data/sim_results_dt000625_conn_dataframe_isec_v3_neymotin_optimized_2-gt030031027_erp_mua_job9623585.pkl'
 with open(pkl_path, 'rb') as f:
     results = pickle.load(f)
 
