@@ -72,7 +72,7 @@ PAD = 500.             # ms recorded before and after the ZAP
 # ADD_H = True adds two more models (columns): the full and the reduced model
 # with an h-current of conductance H_GBAR. The first two columns stay without h.
 ADD_H = True
-H_GBAR = 5e-3          # S/cm2 (= 0.05 mS/cm2); a first guess, not fitted
+H_GBAR = 5e-3          # S/cm2 (= 5 mS/cm2); a first guess, not fitted
 
 # figures are saved next to this script, in figures/
 FIG_DIR = Path(__file__).parent / 'figures'
